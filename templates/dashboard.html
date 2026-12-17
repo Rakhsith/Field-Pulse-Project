@@ -1,0 +1,44 @@
+{% extends "base.html" %}{% block content %}
+<section class="page-heading">
+ <div><div class="eyebrow"><span class="live-dot"></span> LIVE OPERATIONS</div><h1>Field command center</h1><p>Tamil Nadu outlet network · Daily performance overview</p></div>
+ <a class="btn btn-primary hero-action" href="/visit"><i data-lucide="plus"></i>Record a visit</a>
+</section>
+
+<section class="metrics-grid" aria-label="Network summary">
+ {% for label,value,sub,icon in [('Active outlets',total,'Network coverage','store'),('Billed outlets',billed,'Unique outlets billed','receipt-indian-rupee'),('Recorded visits',visits,'History and current activity','map-pin'),('BDM team',bdm_count,'Field representatives','users')] %}
+ <article class="metric-card"><div class="metric-top"><span>{{label}}</span><span class="metric-icon"><i data-lucide="{{icon}}"></i></span></div><div class="metric">{{"{:,}".format(value)}}</div><div class="metric-sub">{{sub}}</div></article>{% endfor %}
+</section>
+
+<section class="dashboard-grid">
+ <article class="panel chart-panel">
+  <div class="panel-heading"><div><div class="eyebrow">PERFORMANCE</div><h2>Billing momentum</h2></div><span class="status-chip"><span></span>Monthly</span></div>
+  <div class="chart-wrap"><canvas id="billingChart"></canvas></div>
+ </article>
+
+ <article class="panel action-panel">
+  <div class="panel-heading"><div><div class="eyebrow">NEXT BEST ACTION</div><h2>Field workflow</h2></div></div>
+  <div class="workflow"><span class="workflow-index">01</span><div><b>Plan the beat</b><small>Prioritize outlets for the day</small></div><i data-lucide="chevron-right"></i></div>
+  <div class="workflow"><span class="workflow-index">02</span><div><b>Visit & capture</b><small>Record location and context</small></div><i data-lucide="chevron-right"></i></div>
+  <div class="workflow"><span class="workflow-index">03</span><div><b>Close the loop</b><small>Confirm collection and follow-up</small></div><i data-lucide="chevron-right"></i></div>
+  <a href="/visit" class="btn btn-outline-primary w-100 action-link">Start field visit<i data-lucide="arrow-right"></i></a>
+ </article>
+
+ <article class="panel attention-panel">
+  <div class="panel-heading"><div><div class="eyebrow">REVIEW QUEUE</div><h2>Outlets needing attention</h2></div><a href="/outlets" class="text-link">View all<i data-lucide="arrow-up-right"></i></a></div>
+  <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Outlet</th><th>Town</th><th>Type</th><th>Last billing</th><th class="text-end">Total</th></tr></thead><tbody>
+  {% for x in priority %}<tr><td><a href="/outlet/{{x.code}}" class="table-primary-link"><b>{{x.name}}</b><small>{{x.code}}</small></a></td><td>{{x.town or '—'}}</td><td><span class="type-chip">{{x.type or 'General'}}</span></td><td>{{x.last_billing}}</td><td class="text-end"><b>₹{{"{:,.0f}".format(x.total_value)}}</b></td></tr>{% endfor %}
+  </tbody></table></div>
+ </article>
+
+ <article class="panel activity-panel">
+  <div class="panel-heading"><div><div class="eyebrow">RECENT ACTIVITY</div><h2>Visit feed</h2></div></div>
+  {% if recent %}{% for v in recent %}<div class="activity"><span class="activity-mark"><i data-lucide="check"></i></span><div><b>{{v.outlet_name or v.outlet_code}}</b><div class="activity-meta">{{v.bdm_name or v.bdm_code}} · {{v.visit_date}}</div>{% if v.purpose %}<span class="purpose-chip">{{v.purpose}}</span>{% endif %}</div></div>{% endfor %}{% else %}<div class="empty-state"><i data-lucide="calendar-plus"></i><b>No visits recorded</b><span>New field activity will appear here.</span></div>{% endif %}
+ </article>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+const labels={{ months|map(attribute='month')|list|tojson }};
+const values={{ months|map(attribute='total')|list|tojson }};
+new Chart(document.getElementById('billingChart'),{type:'line',data:{labels,datasets:[{label:'Billing value (₹)',data:values,borderColor:'#0d6b5d',backgroundColor:(context)=>{const chart=context.chart,c=chart.ctx,area=chart.chartArea;if(!area)return 'rgba(13,107,93,.08)';const gradient=c.createLinearGradient(0,area.bottom,0,area.top);gradient.addColorStop(0,'rgba(13,107,93,.02)');gradient.addColorStop(1,'rgba(13,107,93,.16)');return gradient},fill:true,tension:.38,borderWidth:2,pointRadius:4,pointHoverRadius:6,pointBackgroundColor:'#fff',pointBorderColor:'#0d6b5d',pointBorderWidth:2}]},options:{maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:'#102822',padding:12,cornerRadius:6,displayColors:false,callbacks:{label:c=>'₹'+Number(c.raw).toLocaleString('en-IN')}}},scales:{x:{grid:{display:false},border:{display:false},ticks:{color:'#87928e',font:{family:'DM Sans',size:11}}},y:{beginAtZero:true,border:{display:false},grid:{color:'#edf0ef'},ticks:{color:'#87928e',font:{family:'DM Sans',size:11},callback:v=>'₹'+(v/100000).toFixed(1)+'L'}}}}});
+</script>{% endblock %}
